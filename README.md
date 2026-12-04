@@ -45,7 +45,7 @@ cd ..
 
 # 2. Start API (Flyway creates the schema and demo data in medchart_ehr on first start)
 cd api
-env -u DB_URL -u DB_USERNAME -u DB_PASSWORD mvn spring-boot:run   # DB_* vars, if set, override the local defaults
+mvn spring-boot:run   # DB_URL / DB_USERNAME / DB_PASSWORD, if exported, override these defaults
 cd ..
 
 # 3. Start Web
