@@ -36,7 +36,8 @@ Get Neon credentials from your team lead or `.env` file.
 # 1. Start infrastructure (Docker required)
 cd data
 docker-compose up -d    # or: docker compose up -d
-# Create the database and user the API connects to by default (medchart_ehr, medchart / medchart_dev)
+# First run only: create the database and user the API connects to by default (medchart_ehr, medchart / medchart_dev).
+# They persist in the postgres_data volume, so on later runs psql reports "already exists"; that is harmless.
 docker exec coghealth-postgres psql -U coghealth -d coghealth \
   -c "CREATE ROLE medchart LOGIN PASSWORD 'medchart_dev'" \
   -c "CREATE DATABASE medchart_ehr OWNER medchart"
@@ -44,8 +45,7 @@ cd ..
 
 # 2. Start API (Flyway creates the schema and demo data in medchart_ehr on first start)
 cd api
-unset DB_URL DB_USERNAME DB_PASSWORD   # these override the API's local defaults if set
-mvn spring-boot:run
+env -u DB_URL -u DB_USERNAME -u DB_PASSWORD mvn spring-boot:run   # DB_* vars, if set, override the local defaults
 cd ..
 
 # 3. Start Web
@@ -129,7 +129,7 @@ All users have password: `demo123`
 
 **Neon (cloud — recommended):** No Docker needed. Uses a shared cloud PostgreSQL instance with pre-seeded data. See Quick Start above.
 
-**Local (Docker):** Uses Docker PostgreSQL; the API's Flyway migrations create and seed the `medchart_ehr` database. Requires Docker Desktop. See Local Docker section above.
+**Local (Docker):** Uses Docker PostgreSQL; after the quickstart's database setup step creates `medchart_ehr`, the API's Flyway migrations create its schema and seed it. Requires Docker Desktop or Docker Engine with the Compose plugin. See Local Docker section above.
 
 ## Commands
 
