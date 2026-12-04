@@ -12,7 +12,7 @@ git clone git@github.com:COG-GTM/demos-coghealth-ehr-web.git web
 
 # 2. Start API (Java 11 required)
 cd api
-export JAVA_HOME=/opt/homebrew/opt/openjdk@11
+export JAVA_HOME=/opt/homebrew/opt/openjdk@11   # macOS/Homebrew path; on Linux point this at your JDK 11
 export PATH="$JAVA_HOME/bin:$PATH"
 export NEON_DB_URL="jdbc:postgresql://<neon-host>/neondb?sslmode=require"
 export NEON_DB_USERNAME="<username>"
@@ -35,12 +35,16 @@ Get Neon credentials from your team lead or `.env` file.
 ```bash
 # 1. Start infrastructure (Docker required)
 cd data
-docker-compose up -d
-docker exec -i coghealth-postgres psql -U coghealth coghealth < seed.sql
+docker-compose up -d    # or: docker compose up -d
+# Create the database and user the API connects to by default (medchart_ehr, medchart / medchart_dev)
+docker exec coghealth-postgres psql -U coghealth -d coghealth \
+  -c "CREATE ROLE medchart LOGIN PASSWORD 'medchart_dev'" \
+  -c "CREATE DATABASE medchart_ehr OWNER medchart"
 cd ..
 
-# 2. Start API
+# 2. Start API (Flyway creates the schema and demo data in medchart_ehr on first start)
 cd api
+unset DB_URL DB_USERNAME DB_PASSWORD   # these override the API's local defaults if set
 mvn spring-boot:run
 cd ..
 
@@ -49,6 +53,10 @@ cd web
 npm install
 npm run dev
 ```
+
+Open http://localhost:5173. Docker Compose publishes ports 5432, 6379, 8180, 5672, 15672, 9200 and 5601 on the host; stop anything already listening on them (for example a local Redis or PostgreSQL) before `docker-compose up -d`.
+
+`seed.sql` loads a standalone snapshot into the `coghealth` database (which Keycloak also uses). The API does not read it; don't load it into `medchart_ehr`, because its `flyway_schema_history` rows conflict with the API's migrations.
 
 ## Repositories
 
@@ -66,7 +74,7 @@ npm run dev
 - Maven (`brew install maven`)
 
 **For local Docker:**
-- All of the above, plus Docker Desktop
+- All of the above, plus Docker Desktop (or Docker Engine with the Compose plugin; use `docker compose` where this README says `docker-compose`)
 
 ## Architecture
 
@@ -114,14 +122,14 @@ All users have password: `demo123`
 | File | Description |
 |------|-------------|
 | docker-compose.yml | Infrastructure services |
-| seed.sql | Database seed data |
+| seed.sql | Standalone seed snapshot for the `coghealth` database (not used by the API) |
 | docker/keycloak/ | Keycloak realm config |
 
 ## Database Options
 
 **Neon (cloud — recommended):** No Docker needed. Uses a shared cloud PostgreSQL instance with pre-seeded data. See Quick Start above.
 
-**Local (Docker):** Uses Docker PostgreSQL with seed data. Requires Docker Desktop. See Local Docker section above.
+**Local (Docker):** Uses Docker PostgreSQL; the API's Flyway migrations create and seed the `medchart_ehr` database. Requires Docker Desktop. See Local Docker section above.
 
 ## Commands
 
